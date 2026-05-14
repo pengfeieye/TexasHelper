@@ -1,0 +1,127 @@
+syntax = "proto3";
+
+package poker_helper.v1;
+
+option go_package = "github.com/example/poker_helper/v1;poker_helper_v1";
+
+service PokerHelper {
+  rpc Recommend(RecommendRequest) returns (RecommendResponse);
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+enum Suit {
+  SUIT_UNSPECIFIED = 0;
+  CLUBS = 1;
+  DIAMONDS = 2;
+  HEARTS = 3;
+  SPADES = 4;
+}
+
+enum Rank {
+  RANK_UNSPECIFIED = 0;
+  TWO = 2;
+  THREE = 3;
+  FOUR = 4;
+  FIVE = 5;
+  SIX = 6;
+  SEVEN = 7;
+  EIGHT = 8;
+  NINE = 9;
+  TEN = 10;
+  JACK = 11;
+  QUEEN = 12;
+  KING = 13;
+  ACE = 14;
+}
+
+message Card {
+  Rank rank = 1;
+  Suit suit = 2;
+}
+
+// HU 阶段只用 SB/BB；其余位置预留给 6max。
+enum Position {
+  POSITION_UNSPECIFIED = 0;
+  SB = 1;
+  BB = 2;
+  UTG = 3;
+  HJ = 4;
+  CO = 5;
+  BTN = 6;
+}
+
+enum Street {
+  STREET_UNSPECIFIED = 0;
+  PREFLOP = 1;
+  FLOP = 2;
+  TURN = 3;
+  RIVER = 4;
+}
+
+enum ActionType {
+  ACTION_TYPE_UNSPECIFIED = 0;
+  FOLD = 1;
+  CHECK = 2;
+  CALL = 3;
+  BET = 4;
+  RAISE = 5;
+  ALLIN = 6;
+}
+
+// 一次动作事件。amount_chips 允许任意连续金额，
+// 服务端内部用 pseudo-harmonic mapping 翻译到离散动作集合。
+message ActionEvent {
+  Position actor = 1;
+  Street street = 2;
+  ActionType type = 3;
+  int64 amount_chips = 4;
+}
+
+message TableState {
+  repeated Card hole_cards = 1;
+  repeated Card board = 2;
+  Position hero_position = 3;
+
+  int64 effective_stack_chips = 4;
+  int64 pot_chips = 5;
+  int64 to_call_chips = 6;
+  int64 big_blind_chips = 7;
+  int64 hero_chips_invested = 8;
+
+  repeated ActionEvent history = 9;
+}
+
+message RecommendRequest {
+  TableState state = 1;
+  int32 max_alternatives = 2;
+  // 推理随机种子，便于复现。0 = 系统随机。
+  int64 rng_seed = 3;
+}
+
+message Action {
+  ActionType type = 1;
+  // call 后剩余 pot 的倍数，作为 bet/raise 量。非下注动作为 0。
+  double bet_fraction_of_pot = 2;
+  int64 amount_chips = 3;
+}
+
+message Recommendation {
+  Action action = 1;
+  double frequency = 2;
+  double ev_bb = 3;
+  // "blueprint" / "translated" / "fallback"
+  string confidence = 4;
+}
+
+message RecommendResponse {
+  Recommendation best = 1;
+  repeated Recommendation alternatives = 2;
+  string blueprint_version = 3;
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  string status = 1;
+  string blueprint_version = 2;
+}

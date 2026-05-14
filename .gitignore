@@ -1,0 +1,36 @@
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# generated protobuf python files
+src/poker_helper/generated/
+
+# blueprint checkpoints
+checkpoints/
+*.ckpt
+*.h5
+*.pt
+*.pth
+*.npz
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+
+# logs / cache
+*.log
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Claude Code 会话数据
+.claude/

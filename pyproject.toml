@@ -1,0 +1,36 @@
+[project]
+name = "poker-helper"
+version = "0.1.0"
+description = "Texas Hold'em gRPC helper service (HU first)"
+requires-python = ">=3.10"
+dependencies = [
+    "grpcio>=1.60",
+    "grpcio-tools>=1.60",
+    "protobuf>=4.25",
+    "numpy>=1.24",
+    # 自有 MCCFR 用 treys 做手牌评估；纯 Python，安装无副作用。
+    "treys>=0.1.8",
+]
+
+[project.optional-dependencies]
+# MCCFR 已经是纯 Python 实现，训练不再需要额外可选依赖。
+# 后续若要做 Deep CFR / 神经价值网，再把 torch/jax/open_spiel 放回这里。
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.23",
+]
+
+[project.scripts]
+poker-helper-server = "poker_helper.server:main"
+poker-helper-train-hu = "poker_helper.train_hu:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
