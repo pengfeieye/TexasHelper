@@ -147,6 +147,12 @@ GTO solver 量级 < 100 mbb/h。当前距 GTO 还有 ~180 倍差距。
 - 注释默认不写，只在"为什么"非显而易见时写一行（隐含约束、不直觉行为、绕开特定 bug 的 workaround）。
 - 不写规划文档、决定文档、过程文档，除非用户明确要求。
 - pip 装到全局，无 venv。
+- **所有训练产物、临时文件、日志一律放项目目录内**，不用 `/tmp`：
+  - 模型 checkpoint → `checkpoints/`（CLI `--out` 默认就在这）
+  - 训练日志、LBR 日志 → `logs/`
+  - 多进程 worker 进度日志 → `logs/<run_name>_workers/`，传 `--log-dir logs/v7_workers`
+  - 三个目录都已被 `.gitignore` 排除，不会进仓库
+  - 理由：`/tmp` 系统重启清空会丢模型；项目内放便于审查、备份、版本追踪
 
 ## TODO（最近讨论但未做）
 
