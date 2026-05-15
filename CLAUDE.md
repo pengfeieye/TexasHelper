@@ -134,6 +134,8 @@ GTO solver 量级 < 100 mbb/h。当前距 GTO 还有 ~180 倍差距。
 
 ### GPU
 - 本项目 CPU 即可。瓶颈是 traversal 时的**单样本 forward**（batch=1），CPU↔GPU 传输开销比计算还大。要 GPU 受益需重写为 batched traversal（~300 LOC，未做）。
+- **实测验证**（M4 Pro Apple GPU via PyTorch MPS）：v7 单进程 100 iter MPS 跑 141 min，v2 同配置 CPU 47 min，**GPU 慢 3 倍**。质量也未提升（25.5k vs 18.5k mbb/h）。不要再尝试 `--device mps/cuda` 直接跑，除非先做 batched traversal。
+- **实测验证**（M4 Pro Apple GPU via PyTorch MPS）：v7 单进程 100 iter MPS 跑 141 min，v2 同配置 CPU 47 min，**GPU 慢 3 倍**。质量也未提升（25.5k vs 18.5k mbb/h）。不要再尝试 `--device mps/cuda` 直接跑，除非先做 batched traversal。
 
 ## gRPC 服务集成现状
 
