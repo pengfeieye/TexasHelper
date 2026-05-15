@@ -111,6 +111,51 @@ PYTHONPATH=src pytest tests/
 
 GTO solver 量级 < 100 mbb/h。当前距 GTO 还有 ~180 倍差距。
 
+## Windows + CUDA 平台对比测试（计划中）
+
+后续要在一台 Windows 机器（NVIDIA GPU）上重复 CPU/GPU 对比，验证 MPS 慢 3x 是 Apple GPU 的问题还是 GPU 单样本 forward 的本质问题。
+
+### 平台 baseline（M4 Pro 已测，对比参考）
+
+| 平台 | 配置 | 墙钟 | mbb/h |
+|---|---|---|---|
+| M4 Pro CPU | v2 单进程 100 iter | 47 min | 18 464 ± 2 113 |
+| M4 Pro CPU | v6 8w × 100 iter | 55 min | 22 421 ± 1 055 |
+| M4 Pro **MPS** | v7 单进程 100 iter | **141 min**（CPU 的 3x） | 25 554 ± 491 |
+
+### Windows 上要跑的对比组
+
+固定参数：`--iters 100 --traversals 300 --adv-steps 1500 --strat-steps 4000 --hidden 128 --batch-size 1024`。每个训完接 LBR (1000g × 20r × 3 seeds × 8w)。
+
+| 标签 | 训练命令尾参数 | 目标 |
+|---|---|---|
+| win_cpu | `--workers 1` | 横向对比 M4 v2，看 x86 CPU 单核性能 |
+| win_cpu_8w | `--workers 8` | 横向对比 M4 v6，看 x86 多核并行 |
+| win_cuda | `--workers 1 --device cuda` | NVIDIA CUDA vs Apple MPS，谁更适合单样本 forward |
+
+输出落 `checkpoints/dcfr_win_{cpu,cpu_8w,cuda}.pt`、`logs/dcfr_win_{...}.{train,lbr}.log`。
+
+### Windows 注意事项
+
+- **路径用项目相对路径**（`checkpoints/...`, `logs/...`），别用 `/tmp`（Windows 无此目录）
+- **PyTorch CUDA 安装**：pip 默认装 CPU-only，要 CUDA 需指定 wheel：
+  ```
+  pip install torch --index-url https://download.pytorch.org/whl/cu121
+  ```
+  （cu121 = CUDA 12.1；按本地 CUDA 驱动版本调，查 `nvidia-smi`）
+- **环境变量语法**：cmd 用 `set PYTHONPATH=src && python ...`；PowerShell 用 `$env:PYTHONPATH="src"; python ...`；Git Bash / WSL 同 macOS 写法
+- **多进程 spawn ctx**：已设置好，Windows 原生只支持 spawn，已兼容
+- **信号处理**：Windows 上 SIGTERM 行为略异，但 `pool.terminate()` 仍能干净清理 worker
+- **AsyncIO loop policy**：如果遇到 `RuntimeError: There is no current event loop`，加 `asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())`（暂未触发过）
+
+### 测试结果填表（待 Windows 跑完回填）
+
+| 标签 | 训练耗时 | LBR mbb/h ± std | 备注 |
+|---|---|---|---|
+| win_cpu | TBD | TBD | x86 单核 vs M4 P-core |
+| win_cpu_8w | TBD | TBD | x86 多核 vs M4 多核 |
+| win_cuda | TBD | TBD | CUDA 是否真的比 MPS 强 |
+
 ## 已知坑（踩过的）
 
 ### 多进程
